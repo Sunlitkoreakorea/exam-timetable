@@ -234,6 +234,14 @@
   if (!store.get(KEY) && store.get('final-exam-2026-2/v1')) { store.set(KEY, store.get('final-exam-2026-2/v1')); try { localStorage.removeItem('final-exam-2026-2/v1'); } catch (e) {} }
   const S = Object.assign({ grade: 2, picks: { 1: [], 2: [] }, cls: 0, gradAt: null }, store.get(KEY) || {});
   S.picks = Object.assign({ 1: [], 2: [] }, S.picks);
+  // KMLA 자료함의 학생 정보: 새로 저장된 것이면 학년과 행정반을 기본값으로
+  const P = store.get('kmla-profile/v1');
+  if (P && P.at && P.at !== S.profAt) {
+    if (P.grade === 1 || P.grade === 2) S.grade = P.grade;
+    if (P.grade === 1 && +P.admin) S.cls = +P.admin;
+    S.profAt = P.at;
+    store.set(KEY, S);
+  }
   // ?preview: 미리보기 그림용 예시 과목(저장하지 않음)
   const PREVIEW = new URLSearchParams(location.search).has('preview');
   if (PREVIEW) {
