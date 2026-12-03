@@ -2,7 +2,7 @@
 
 민사고 2026-2학기 1, 2학년 기말고사 시간표에서 내 과목만 골라 날짜, 교시, 고사장소를 보는 비공식 재학생 페이지입니다.
 
-**[바로 열기](https://sunlitkoreakorea.github.io/final-exam-2026-2/)**
+**[바로 열기](https://sunlitkoreakorea.github.io/exam-timetable/)**
 
 - [졸업 학점](https://sunlitkoreakorea.github.io/grad-credits/)에 수강신청 현황을 올려 두었다면 같은 브라우저에서 2026-2학기 과목을 자동으로 가져옵니다.
 - 수강신청 현황이 없어도 '과목 고르기'에서 직접 고를 수 있습니다.

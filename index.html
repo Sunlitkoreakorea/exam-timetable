@@ -214,7 +214,7 @@
 <script>
 (function(){
   const D = window.EXAM_DATA;
-  const KEY = 'final-exam-2026-2/v1', GKEY = 'grad-credits/v1', TERM = { y: 2026, s: 2 };
+  const KEY = 'exam-timetable/v1', GKEY = 'grad-credits/v1', TERM = { y: 2026, s: 2 };
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
   const store = {
     get(k){ try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } },
@@ -230,6 +230,8 @@
   const find = (g, k) => BY[g].find(e => e.k === k);
 
   // ---------- 상태 ----------
+  // 주소를 final-exam-2026-2에서 exam-timetable로 바꾸면서 저장 이름도 바꿈(옛 값이 있으면 옮김)
+  if (!store.get(KEY) && store.get('final-exam-2026-2/v1')) { store.set(KEY, store.get('final-exam-2026-2/v1')); try { localStorage.removeItem('final-exam-2026-2/v1'); } catch (e) {} }
   const S = Object.assign({ grade: 2, picks: { 1: [], 2: [] }, cls: 0, gradAt: null }, store.get(KEY) || {});
   S.picks = Object.assign({ 1: [], 2: [] }, S.picks);
   // ?preview: 미리보기 그림용 예시 과목(저장하지 않음)
