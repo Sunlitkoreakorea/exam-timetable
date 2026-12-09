@@ -84,6 +84,8 @@
   .tt .pl span{ display:block; margin-top:2px; font-size:12px; color:var(--ink-3); }
   .tt .c{ padding:8px; min-height:92px; display:flex; flex-direction:column; gap:6px; }
   .card{ padding:9px 10px; background:var(--card); border:1px solid var(--ink); border-radius:4px; }
+  .card .st{ display:block; margin-bottom:3px; font-size:12px; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+  .card .st b{ font-weight:650; color:var(--ink); }
   .card .n{ display:block; font-size:14px; font-weight:600; line-height:1.3; letter-spacing:-.01em; word-break:keep-all; }
   .card .rm{ display:block; margin-top:4px; font-size:12px; color:var(--ink-2); line-height:1.4; word-break:keep-all; }
   .card .rm small{ color:var(--ink-3); font-size:11px; }
@@ -99,9 +101,9 @@
   .day h3 span{ font-weight:400; color:var(--ink-2); font-size:13px; }
   .day h3 em{ margin-left:auto; font-style:normal; font-size:12px; font-weight:500; color:var(--ink-3); }
   .day.today h3 em{ color:var(--ink); font-weight:650; }
-  .row{ display:grid; grid-template-columns:64px 1fr; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+  .row{ display:grid; grid-template-columns:76px 1fr; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
   .day h3 + .row{ border-top:0; }
-  .row .tm b{ display:block; font-size:13px; font-weight:600; }
+  .row .tm b{ display:block; font-size:16px; font-weight:650; letter-spacing:-.01em; font-variant-numeric:tabular-nums; }
   .row .tm span{ font-size:12px; color:var(--ink-3); }
   .row .n{ display:block; font-size:15px; font-weight:600; line-height:1.3; }
   .row .rm{ display:block; margin-top:3px; font-size:13px; color:var(--ink-2); }
@@ -309,6 +311,7 @@
     (e.classes || []).forEach(c => (c.notes || []).forEach(n => { if (!t.includes(n)) t.push(n); }));
     return t.length ? '<span class="tags">' + t.map(x => '<i>' + esc(x) + '</i>').join('') + '</span>' : '';
   }
+  const tm = e => '<span class="st"><b>' + e.t.slice(0, 5) + '</b> ~ ' + e.t.slice(6) + '</span>';
   const mine = () => S.picks[S.grade].map(k => find(S.grade, k)).filter(Boolean)
     .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.p - b.p);
 
@@ -348,7 +351,7 @@
       days.forEach(d => {
         const es = cell[d + '|' + p] || [];
         h += '<div class="c' + (d === TODAY ? ' today' : '') + (es.length > 1 ? ' x' : '') + '">' +
-          es.map(e => '<div class="card"><span class="n">' + esc(e.n) + '</span><span class="rm">' + room(e) + '</span>' + tags(e) + '</div>').join('') + '</div>';
+          es.map(e => '<div class="card">' + tm(e) + '<span class="n">' + esc(e.n) + '</span><span class="rm">' + room(e) + '</span>' + tags(e) + '</div>').join('') + '</div>';
       });
     });
     h += '</div>';
@@ -362,7 +365,7 @@
       if (!es.length) h += '<p class="none">시험 없음</p>';
       es.forEach(e => {
         const x = (cell[e.d + '|' + e.p] || []).length > 1;
-        h += '<div class="row' + (x ? ' x' : '') + '"><div class="tm"><b>' + e.p + '교시</b><span>' + e.t.slice(0, 5) + '</span></div>' +
+        h += '<div class="row' + (x ? ' x' : '') + '"><div class="tm"><b>' + e.t.slice(0, 5) + '</b><span>' + e.p + '교시 ~' + e.t.slice(6) + '</span></div>' +
           '<div><span class="n">' + esc(e.n) + '</span><span class="rm">' + room(e) + '</span>' + tags(e) + '</div></div>';
       });
       h += '</section>';
@@ -392,7 +395,7 @@
       h += '<div class="pd">' + md(d) + ' ' + wd(d) + '</div>';
       es.forEach(e => {
         h += '<button type="button" class="pi" data-k="' + esc(e.k) + '" aria-pressed="' + picked.has(e.k) + '"><span class="ck">' + CHECK +
-          '</span><span class="pn">' + esc(e.n) + '</span><span class="pp">' + e.p + '교시</span></button>';
+          '</span><span class="pn">' + esc(e.n) + '</span><span class="pp">' + e.p + '교시 ' + e.t.slice(0, 5) + '</span></button>';
       });
     });
     $('plist').innerHTML = any ? h : '<div class="nores">찾는 과목이 없어요</div>';
