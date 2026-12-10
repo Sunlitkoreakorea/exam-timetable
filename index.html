@@ -114,6 +114,7 @@
   .empty{ border:1px dashed var(--line); border-radius:6px; padding:56px 24px; text-align:center; }
   .empty p{ margin:0 0 18px; font-size:15px; color:var(--ink-2); }
   .empty .acts{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .empty .kh-link{ margin-top:14px; }
 
   .miss{ margin:14px 0 0; font-size:13px; color:var(--ink-3); line-height:1.6; }
   .miss b{ font-weight:500; color:var(--ink-2); margin-right:8px; }
@@ -213,6 +214,7 @@
 </aside>
 
 <script src="data.js?v=2"></script>
+<script src="../kmla-data/help/enroll.js?v=1"></script>
 <script>
 (function(){
   const D = window.EXAM_DATA;
@@ -334,7 +336,8 @@
     if (!list.length) {
       $('view').innerHTML = '<div class="empty"><p>과목을 고르면 내 시험 시간표가 나와요</p><div class="acts">' +
         '<button class="btn" type="button" data-open>과목 고르기</button>' +
-        '<a class="btn ghost" href="../grad-credits/">졸업 학점에 수강신청 현황 올리기</a></div></div>';
+        '<a class="btn ghost" href="../grad-credits/">졸업 학점에 수강신청 현황 올리기</a></div>' +
+        '<button class="kh-link" type="button" data-enroll-help="url:../grad-credits/">수강신청 현황 파일 받는 법</button></div>';
       $('view').querySelector('[data-open]').onclick = openSheet;
       return;
     }
