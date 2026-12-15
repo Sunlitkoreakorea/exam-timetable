@@ -2,7 +2,7 @@
 
     python -I build.py raw/schedule_1117.xlsx "초안 11/17"
 
-'1학년 시간표', '2학년 시간표' 시트만 읽는다. 행정반 명렬표(학생 이름) 시트는 읽지도 싣지도 않는다.
+'1학년 시간표', '2학년 시간표'(있으면 '3학년 시간표') 시트만 읽는다. 행정반 명렬표(학생 이름) 시트는 읽지도 싣지도 않는다.
 병합된 칸은 왼쪽 위 값으로 채우고, 응시인원/고사장소 칸(J)의 "• 과목-인원 (장소)" 줄에서
 과목별 장소와 메모(교무계산기, 연습지 1장)를 뽑는다. 장소를 못 찾은 과목은 경고로 찍는다.
 """
@@ -160,11 +160,16 @@ def read_sheet(ws, grade, warn):
 def main(src, label):
     wb = openpyxl.load_workbook(src, data_only=True)
     warn, exams = [], []
-    for grade in (1, 2):
+    # 2학기 기말처럼 3학년이 따로 보는 시험은 3학년 시트가 없다. 있는 학년만 싣는다.
+    grades = []
+    for grade in (1, 2, 3):
         ws = next((w for w in wb.worksheets if f'{grade}학년' in w.title and '시간표' in w.title), None)
         if ws is None:
-            sys.exit(f'{grade}학년 시간표 시트가 없음')
+            continue
+        grades.append(grade)
         exams += read_sheet(ws, grade, warn)
+    if not grades:
+        sys.exit('N학년 시간표 시트가 없음')
     days = sorted({e['d'] for e in exams})
     data = {
         'label': label, 'built': datetime.datetime.now().isoformat(timespec='minutes'),
@@ -173,7 +178,7 @@ def main(src, label):
     js = '// build.py로 만든 파일 (원본: ' + pathlib.Path(src).name + ')\nwindow.EXAM_DATA = ' + \
          json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n'
     (ROOT / 'data.js').write_text(js, encoding='utf-8')
-    for g in (1, 2):
+    for g in grades:
         print(f'{g}학년 시험 {sum(e["g"] == g for e in exams)}과목')
     print('날짜', ', '.join(days))
     for w in warn:

@@ -139,19 +139,22 @@
   .allbar .seg{ flex:0 0 auto; }
   .allbar .seg button{ flex:1 0 auto; height:auto; padding:0 16px; white-space:nowrap; }
 
-  .slots{ display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); border-top:1px solid var(--line); border-left:1px solid var(--line); }
-  .slot{ border-right:1px solid var(--line); border-bottom:1px solid var(--line); min-width:0; }
-  .slot .sh{ display:flex; align-items:baseline; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line); }
-  .slot .sh b{ font-size:15px; font-weight:650; }
-  .slot .sh span{ font-size:12px; color:var(--ink-3); font-variant-numeric:tabular-nums; }
-  .slot .sh em{ margin-left:auto; font-style:normal; font-size:11px; font-weight:650; color:var(--red); }
-  .slot.now{ background:var(--shade); }
-  .slot .bd{ padding:8px; display:flex; flex-direction:column; gap:6px; }
-  .slot .none{ padding:4px 4px 6px; }
+  /* 넓은 화면: 학년 x 교시 표 (내 시험 표와 같은 .tt) */
+  .tt .h.now, .tt .c.now{ background:var(--shade); }
+  .tt .h.now::after{ content:'지금'; margin-left:auto; font-size:11px; color:var(--red); font-weight:650; }
+  .tt.grades .pl b{ font-size:15px; }
+  .tt.grades .c{ min-height:72px; }
+  /* 좁은 화면: 교시마다 학년 줄 */
+  .gr{ display:grid; grid-template-columns:48px 1fr; gap:10px; padding:4px 0 8px; }
+  .gr > b{ padding-top:10px; font-size:13px; font-weight:650; }
+  .gr .gc{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .gr .gc .none{ padding:10px 0 2px; }
+  .one .gr{ grid-template-columns:1fr; }
+  .one .gr > b{ display:none; }
+  .day.now h3 em{ color:var(--red); font-weight:650; }
   .card.o{ border-color:var(--line); }
-  .card .gl{ font-style:normal; color:var(--ink); font-weight:500; margin-right:6px; }
   .card.me{ background:var(--ink); border-color:var(--ink); color:var(--bg); }
-  .card.me .rm, .card.me .gl, .card.me .st, .card.me .st b{ color:var(--bg); }
+  .card.me .rm, .card.me .st, .card.me .st b{ color:var(--bg); }
   .card.me .rm{ opacity:.78; }
   .card.me .n{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
   .card.me .n i{ flex:none; font-style:normal; font-size:11px; font-weight:600; }
@@ -211,12 +214,6 @@
     .dates{ flex-basis:100%; }
     .allbar .seg{ flex:1 1 100%; }
     .allbar .seg button{ height:34px; }
-    .slots{ display:block; border:0; }
-    .slot{ border:0; border-top:1px solid var(--line); }
-    .slot .sh{ padding:12px 0 8px; border-bottom:0; }
-    .slot.now{ background:none; }
-    .slot .bd{ padding:0 0 12px; }
-    .slot .none{ padding:0 0 6px; }
     .sheet{ top:auto; left:0; width:100%; height:86vh; height:86dvh; border-left:0; border-top:1px solid var(--line); border-radius:12px 12px 0 0; }
   }
   @media print{
@@ -281,7 +278,10 @@
   const nkey = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
   const bare = k => k.replace(/2015|2022/g, '');
 
-  const BY = { 1: [], 2: [] };
+  // 시험표에 있는 학년만 (2학기 기말은 3학년이 따로 봐서 1, 2학년뿐)
+  const GRADES = [...new Set(D.exams.map(e => e.g))].sort((a, b) => a - b);
+  const BY = {};
+  GRADES.forEach(g => { BY[g] = []; });
   D.exams.forEach(e => BY[e.g].push(e));
   const find = (g, k) => BY[g].find(e => e.k === k);
 
@@ -290,10 +290,12 @@
   if (!store.get(KEY) && store.get('final-exam-2026-2/v1')) { store.set(KEY, store.get('final-exam-2026-2/v1')); try { localStorage.removeItem('final-exam-2026-2/v1'); } catch (e) {} }
   const S = Object.assign({ grade: 2, picks: { 1: [], 2: [] }, cls: 0, gradAt: null }, store.get(KEY) || {});
   S.picks = Object.assign({ 1: [], 2: [] }, S.picks);
+  GRADES.forEach(g => { if (!Array.isArray(S.picks[g])) S.picks[g] = []; });
+  if (!BY[S.grade]) S.grade = GRADES.includes(2) ? 2 : GRADES[0];
   // KMLA 자료함의 학생 정보: 새로 저장된 것이면 학년과 행정반을 기본값으로
   const P = store.get('kmla-profile/v1');
   if (P && P.at && P.at !== S.profAt) {
-    if (P.grade === 1 || P.grade === 2) S.grade = P.grade;
+    if (BY[P.grade]) S.grade = P.grade;
     if (P.grade === 1 && +P.admin) S.cls = +P.admin;
     S.profAt = P.at;
     store.set(KEY, S);
@@ -307,7 +309,7 @@
   const save = () => { if (!PREVIEW) store.set(KEY, S); };
   // 보기: 'mine'(내 시험) 또는 'all'(전체). 주소 끝 #all, #mine이 저장된 값보다 먼저
   if (S.view !== 'all') S.view = 'mine';
-  S.allG = [0, 1, 2].includes(S.allG) ? S.allG : 0;
+  S.allG = BY[S.allG] ? S.allG : 0;
   if (location.hash === '#all' || location.hash === '#mine') S.view = location.hash.slice(1);
 
   // ---------- 졸업 학점 사이트에 올린 수강신청 현황 ----------
@@ -454,30 +456,39 @@
       h += '<button type="button" data-d="' + d + '" aria-pressed="' + (d === DAY) + '"' +
         (n < 0 ? ' class="past"' : n === 0 ? ' class="today"' : '') + '><b>' + md(d) + '</b><span>' + (n === 0 ? '오늘' : wd(d)) + '</span></button>';
     });
-    h += '</div><div class="seg">' + [0, 1, 2].map(g => '<button type="button" data-ag="' + g + '" aria-pressed="' + (S.allG === g) + '">' + (g ? g + '학년' : '전체') + '</button>').join('') + '</div></div>';
+    h += '</div><div class="seg">' + [0].concat(GRADES).map(g => '<button type="button" data-ag="' + g + '" aria-pressed="' + (S.allG === g) + '">' + (g ? g + '학년' : '전체') + '</button>').join('') + '</div></div>';
 
-    h += '<div class="slots" style="--n:' + periods.length + '">';
+    const grades = S.allG ? [S.allG] : GRADES;
+    const at = (g, p) => D.exams.filter(e => e.d === DAY && e.p === p && e.g === g);
+    const span = p => D.periods[p].split('-');
+    const isNow = p => { const [a, b] = span(p); return DAY === TODAY && NOWHM >= a && NOWHM < b; };
+    const card = (e, p) => {
+      const me = isMine(e);
+      return '<div class="card ' + (me ? 'me' : 'o') + '">' + (e.t !== D.periods[p] ? tm(e) : '') +
+        '<span class="n">' + esc(e.n) + (me ? '<i>내 과목</i>' : '') + '</span><span class="rm">' + room(e, me) + '</span></div>';
+    };
+
+    // 표(넓은 화면): 학년 줄 x 교시 칸
+    h += '<div class="tt grades" style="--n:' + periods.length + '"><div class="h"></div>';
+    periods.forEach(p => { const [a, b] = span(p); h += '<div class="h' + (isNow(p) ? ' now' : '') + '"><b>' + p + '교시</b>' + a + '~' + b + '</div>'; });
+    grades.forEach(g => {
+      h += '<div class="pl"><b>' + g + '학년</b></div>';
+      periods.forEach(p => { h += '<div class="c' + (isNow(p) ? ' now' : '') + '">' + at(g, p).map(e => card(e, p)).join('') + '</div>'; });
+    });
+    h += '</div>';
+
+    // 목록(폰): 교시마다 학년 줄
+    h += '<div class="days' + (grades.length === 1 ? ' one' : '') + '">';
     periods.forEach(p => {
-      // 두 학년이 같은 시간, 같은 곳에서 보는 과목은 한 칸으로
-      const items = [];
-      D.exams.filter(e => e.d === DAY && e.p === p && (!S.allG || e.g === S.allG)).forEach(e => {
-        const key = e.n + '|' + e.t + '|' + room(e, false);
-        let it = items.find(x => x.key === key);
-        if (!it) items.push(it = { key, e, gs: [], mine: false });
-        if (!it.gs.includes(e.g)) it.gs.push(e.g);
-        if (isMine(e)) { it.mine = true; it.e = e; }
+      const [a, b] = span(p), now = isNow(p);
+      const rows = grades.map(g => ({ g, es: at(g, p) }));
+      h += '<section class="day' + (now ? ' now' : '') + '"><h3>' + p + '교시 <span>' + a + ' ~ ' + b + '</span><em>' + (now ? '지금' : '') + '</em></h3>';
+      if (!rows.some(r => r.es.length)) h += '<p class="none">시험 없음</p>';
+      else rows.forEach(r => {
+        h += '<div class="gr"><b>' + r.g + '학년</b><div class="gc">' +
+          (r.es.length ? r.es.map(e => card(e, p)).join('') : '<p class="none">없음</p>') + '</div></div>';
       });
-      const [a, b] = D.periods[p].split('-');
-      const now = DAY === TODAY && NOWHM >= a && NOWHM < b;
-      h += '<section class="slot' + (now ? ' now' : '') + '"><div class="sh"><b>' + p + '교시</b><span>' + a + ' ~ ' + b + '</span>' + (now ? '<em>지금</em>' : '') + '</div><div class="bd">';
-      if (!items.length) h += '<p class="none">시험 없음</p>';
-      items.forEach(it => {
-        const e = it.e;
-        h += '<div class="card ' + (it.mine ? 'me' : 'o') + '">' + (e.t !== D.periods[p] ? tm(e) : '') +
-          '<span class="n">' + esc(e.n) + (it.mine ? '<i>내 과목</i>' : '') + '</span><span class="rm">' +
-          (S.allG ? '' : '<em class="gl">' + it.gs.sort().join(', ') + '학년</em>') + room(e, it.mine) + '</span></div>';
-      });
-      h += '</div></section>';
+      h += '</section>';
     });
     h += '</div>';
     $('view').innerHTML = h;
@@ -497,7 +508,7 @@
   // ---------- 과목 고르기 ----------
   const CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg>';
   function renderSheet(){
-    $('seg').innerHTML = [1, 2].map(g => '<button type="button" data-g="' + g + '" aria-pressed="' + (S.grade === g) + '">' + g + '학년</button>').join('');
+    $('seg').innerHTML = GRADES.map(g => '<button type="button" data-g="' + g + '" aria-pressed="' + (S.grade === g) + '">' + g + '학년</button>').join('');
     const hasCls = BY[S.grade].some(e => e.classes);
     $('cls').hidden = !hasCls;
     if (hasCls) $('cls').innerHTML = '<span>행정반</span>' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
