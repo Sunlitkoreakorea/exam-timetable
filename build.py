@@ -82,6 +82,7 @@ def parse_places(text):
             classes.append({'from': int(m.group(1)), 'to': int(m.group(2)), 'room': room, 'notes': notes})
             continue
         chunks = split_top(line)
+        last = None
         for i, ch in enumerate(chunks):
             ch = re.sub(r'\((\d{4})\)', r'<\1>', ch)  # 과목명의 (2022) 같은 교육과정 표시는 이름에 둠
             ps = [p.strip() for p in re.findall(r'\(([^()]*)\)', ch)]
@@ -89,8 +90,11 @@ def parse_places(text):
             name = re.sub(r'\([^()]*\)', '', ch).strip().replace('<', '(').replace('>', ')')
             mm = re.match(r'^(.*?)\s*-\s*(\d+)\s*$', name)
             if not mm:
+                # "AP 화학 I-33 (교무계산기), (연습지 1장)"처럼 쉼표 뒤에 메모만 남은 조각은 앞 과목 것
+                if not name and last is not None:
+                    last['notes'] += [x for x in notes if x not in last['notes']]
                 continue
-            subj[nkey(mm.group(1))] = {'room': room, 'notes': notes, 'n': int(mm.group(2))}
+            last = subj[nkey(mm.group(1))] = {'room': room, 'notes': notes, 'n': int(mm.group(2))}
     return subj, classes
 
 
